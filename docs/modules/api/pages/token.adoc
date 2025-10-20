@@ -1,0 +1,951 @@
+:github-icon: pass:[<svg class="icon"><use href="#github-icon"/></svg>]
+:OnTokenTransferAdapter: pass:normal[xref:token.adoc#OnTokenTransferAdapter[`OnTokenTransferAdapter`]]
+:ERC20Allowlist: pass:normal[xref:token.adoc#ERC20Allowlist[`ERC20Allowlist`]]
+:ERC20Blocklist: pass:normal[xref:token.adoc#ERC20Blocklist[`ERC20Blocklist`]]
+:ERC20Collateral: pass:normal[xref:token.adoc#ERC20Collateral[`ERC20Collateral`]]
+:ERC20Custodian: pass:normal[xref:token.adoc#ERC20Custodian[`ERC20Custodian`]]
+:ERC4626Fees: pass:normal[xref:token.adoc#ERC4626Fees[`ERC4626Fees`]]
+:ERC20Restricted: pass:normal[xref:token.adoc#ERC20Restricted[`ERC20Restricted`]]
+:ERC20Restricted: pass:normal[xref:token.adoc#ERC20Restricted[`ERC20Restricted`]]
+:ERC20Freezable: pass:normal[xref:token.adoc#ERC20Freezable[`ERC20Freezable`]]
+= Tokens
+
+[.readme-notice]
+NOTE: This document is better viewed at https://docs.openzeppelin.com/community-contracts/token
+
+Set of extensions and utilities for tokens (e.g ERC-20, ERC-721, ERC-1155) and derivated ERCs (e.g. ERC-4626, ERC-1363).
+
+ * {OnTokenTransferAdapter}: Adapter of the ERC-1363 receiver interface to comply with Chainlink's 667 interface.
+ * {ERC20Allowlist}: Extension of ERC20 with transfers and approvals that require users to be registered into an allowlist.
+ * {ERC20Blocklist}: Extension of ERC20 with transfers and approvals that can be disabled by adding users into a blocklist.
+ * {ERC20Collateral}: Oracle-agnostic extension of ERC20 that limits the total supply based on a collateral amount.
+ * {ERC20Custodian}: Extension of ERC20 that implements an access-control agnostic approach to define a custodian that can freeze user's transfers and approvals.
+ * {ERC4626Fees}: ERC4626 vault with fees on entry (deposit/mint) or exit (withdraw/redeem).
+
+== General
+
+:onTokenTransfer: pass:normal[xref:#OnTokenTransferAdapter-onTokenTransfer-address-uint256-bytes-[`++onTokenTransfer++`]]
+
+[.contract]
+[[OnTokenTransferAdapter]]
+=== `++OnTokenTransferAdapter++` link:https://github.com/OpenZeppelin/openzeppelin-community-contracts/blob/master/contracts/token/OnTokenTransferAdapter.sol[{github-icon},role=heading-link]
+
+[.hljs-theme-light.nopadding]
+```solidity
+import "@openzeppelin/community-contracts/token/OnTokenTransferAdapter.sol";
+```
+
+This contract exposes the 667 `onTokenTransfer` hook on top of {IERC1363Receiver-onTransferReceived}.
+
+Inheriting from this adapter makes your `ERC1363Receiver` contract automatically compatible with tokens, such as
+Chainlink's Link, that implement the 667 interface for transferAndCall.
+
+[.contract-index]
+.Functions
+--
+* `++onTokenTransfer(from, amount, data)++`
+
+[.contract-subindex-inherited]
+.IERC1363Receiver
+* `++onTransferReceived(operator, from, value, data)++`
+
+--
+
+[.contract-item]
+[[OnTokenTransferAdapter-onTokenTransfer-address-uint256-bytes-]]
+==== `[.contract-item-name]#++onTokenTransfer++#++(address from, uint256 amount, bytes data) → bool++` [.item-kind]#public#
+
+== ERC20
+
+:UserAllowed: pass:normal[xref:#ERC20Allowlist-UserAllowed-address-[`++UserAllowed++`]]
+:UserDisallowed: pass:normal[xref:#ERC20Allowlist-UserDisallowed-address-[`++UserDisallowed++`]]
+:ERC20Disallowed: pass:normal[xref:#ERC20Allowlist-ERC20Disallowed-address-[`++ERC20Disallowed++`]]
+:allowed: pass:normal[xref:#ERC20Allowlist-allowed-address-[`++allowed++`]]
+:_allowUser: pass:normal[xref:#ERC20Allowlist-_allowUser-address-[`++_allowUser++`]]
+:_disallowUser: pass:normal[xref:#ERC20Allowlist-_disallowUser-address-[`++_disallowUser++`]]
+:_update: pass:normal[xref:#ERC20Allowlist-_update-address-address-uint256-[`++_update++`]]
+:_approve: pass:normal[xref:#ERC20Allowlist-_approve-address-address-uint256-bool-[`++_approve++`]]
+
+[.contract]
+[[ERC20Allowlist]]
+=== `++ERC20Allowlist++` link:https://github.com/OpenZeppelin/openzeppelin-community-contracts/blob/master/contracts/token/ERC20/extensions/ERC20Allowlist.sol[{github-icon},role=heading-link]
+
+[.hljs-theme-light.nopadding]
+```solidity
+import "@openzeppelin/community-contracts/token/ERC20/extensions/ERC20Allowlist.sol";
+```
+
+Extension of {ERC20} that allows to implement an allowlist
+mechanism that can be managed by an authorized account with the
+{_disallowUser} and {_allowUser} functions.
+
+The allowlist provides the guarantee to the contract owner
+(e.g. a DAO or a well-configured multisig) that any account won't be
+able to execute transfers or approvals to other entities to operate
+on its behalf if {_allowUser} was not called with such account as an
+argument. Similarly, the account will be disallowed again if
+{_disallowUser} is called.
+
+IMPORTANT: Deprecated. Use {ERC20Restricted} instead.
+
+[.contract-index]
+.Functions
+--
+* `++allowed(account)++`
+* `++_allowUser(user)++`
+* `++_disallowUser(user)++`
+* `++_update(from, to, value)++`
+* `++_approve(owner, spender, value, emitEvent)++`
+
+[.contract-subindex-inherited]
+.ERC20
+* `++name()++`
+* `++symbol()++`
+* `++decimals()++`
+* `++totalSupply()++`
+* `++balanceOf(account)++`
+* `++transfer(to, value)++`
+* `++allowance(owner, spender)++`
+* `++approve(spender, value)++`
+* `++transferFrom(from, to, value)++`
+* `++_transfer(from, to, value)++`
+* `++_mint(account, value)++`
+* `++_burn(account, value)++`
+* `++_approve(owner, spender, value)++`
+* `++_spendAllowance(owner, spender, value)++`
+
+[.contract-subindex-inherited]
+.IERC20Errors
+
+[.contract-subindex-inherited]
+.IERC20Metadata
+
+[.contract-subindex-inherited]
+.IERC20
+
+--
+
+[.contract-index]
+.Events
+--
+* `++UserAllowed(user)++`
+* `++UserDisallowed(user)++`
+
+[.contract-subindex-inherited]
+.ERC20
+
+[.contract-subindex-inherited]
+.IERC20Errors
+
+[.contract-subindex-inherited]
+.IERC20Metadata
+
+[.contract-subindex-inherited]
+.IERC20
+* `++Transfer(from, to, value)++`
+* `++Approval(owner, spender, value)++`
+
+--
+
+[.contract-index]
+.Errors
+--
+* `++ERC20Disallowed(user)++`
+
+[.contract-subindex-inherited]
+.ERC20
+
+[.contract-subindex-inherited]
+.IERC20Errors
+* `++ERC20InsufficientBalance(sender, balance, needed)++`
+* `++ERC20InvalidSender(sender)++`
+* `++ERC20InvalidReceiver(receiver)++`
+* `++ERC20InsufficientAllowance(spender, allowance, needed)++`
+* `++ERC20InvalidApprover(approver)++`
+* `++ERC20InvalidSpender(spender)++`
+
+[.contract-subindex-inherited]
+.IERC20Metadata
+
+[.contract-subindex-inherited]
+.IERC20
+
+--
+
+[.contract-item]
+[[ERC20Allowlist-allowed-address-]]
+==== `[.contract-item-name]#++allowed++#++(address account) → bool++` [.item-kind]#public#
+
+Returns the allowed status of an account.
+
+[.contract-item]
+[[ERC20Allowlist-_allowUser-address-]]
+==== `[.contract-item-name]#++_allowUser++#++(address user) → bool++` [.item-kind]#internal#
+
+Allows a user to receive and transfer tokens, including minting and burning.
+
+[.contract-item]
+[[ERC20Allowlist-_disallowUser-address-]]
+==== `[.contract-item-name]#++_disallowUser++#++(address user) → bool++` [.item-kind]#internal#
+
+Disallows a user from receiving and transferring tokens, including minting and burning.
+
+[.contract-item]
+[[ERC20Allowlist-_update-address-address-uint256-]]
+==== `[.contract-item-name]#++_update++#++(address from, address to, uint256 value)++` [.item-kind]#internal#
+
+See {ERC20-_update}.
+
+[.contract-item]
+[[ERC20Allowlist-_approve-address-address-uint256-bool-]]
+==== `[.contract-item-name]#++_approve++#++(address owner, address spender, uint256 value, bool emitEvent)++` [.item-kind]#internal#
+
+See {ERC20-_approve}.
+
+[.contract-item]
+[[ERC20Allowlist-UserAllowed-address-]]
+==== `[.contract-item-name]#++UserAllowed++#++(address indexed user)++` [.item-kind]#event#
+
+Emitted when a `user` is allowed to transfer and approve.
+
+[.contract-item]
+[[ERC20Allowlist-UserDisallowed-address-]]
+==== `[.contract-item-name]#++UserDisallowed++#++(address indexed user)++` [.item-kind]#event#
+
+Emitted when a user is disallowed.
+
+[.contract-item]
+[[ERC20Allowlist-ERC20Disallowed-address-]]
+==== `[.contract-item-name]#++ERC20Disallowed++#++(address user)++` [.item-kind]#error#
+
+The operation failed because the user is not allowed.
+
+:UserBlocked: pass:normal[xref:#ERC20Blocklist-UserBlocked-address-[`++UserBlocked++`]]
+:UserUnblocked: pass:normal[xref:#ERC20Blocklist-UserUnblocked-address-[`++UserUnblocked++`]]
+:ERC20Blocked: pass:normal[xref:#ERC20Blocklist-ERC20Blocked-address-[`++ERC20Blocked++`]]
+:blocked: pass:normal[xref:#ERC20Blocklist-blocked-address-[`++blocked++`]]
+:_blockUser: pass:normal[xref:#ERC20Blocklist-_blockUser-address-[`++_blockUser++`]]
+:_unblockUser: pass:normal[xref:#ERC20Blocklist-_unblockUser-address-[`++_unblockUser++`]]
+:_update: pass:normal[xref:#ERC20Blocklist-_update-address-address-uint256-[`++_update++`]]
+:_approve: pass:normal[xref:#ERC20Blocklist-_approve-address-address-uint256-bool-[`++_approve++`]]
+
+[.contract]
+[[ERC20Blocklist]]
+=== `++ERC20Blocklist++` link:https://github.com/OpenZeppelin/openzeppelin-community-contracts/blob/master/contracts/token/ERC20/extensions/ERC20Blocklist.sol[{github-icon},role=heading-link]
+
+[.hljs-theme-light.nopadding]
+```solidity
+import "@openzeppelin/community-contracts/token/ERC20/extensions/ERC20Blocklist.sol";
+```
+
+Extension of {ERC20} that allows to implement a blocklist
+mechanism that can be managed by an authorized account with the
+{_blockUser} and {_unblockUser} functions.
+
+The blocklist provides the guarantee to the contract owner
+(e.g. a DAO or a well-configured multisig) that any account won't be
+able to execute transfers or approvals to other entities to operate
+on its behalf if {_blockUser} was not called with such account as an
+argument. Similarly, the account will be unblocked again if
+{_unblockUser} is called.
+
+IMPORTANT: Deprecated. Use {ERC20Restricted} instead.
+
+[.contract-index]
+.Functions
+--
+* `++blocked(account)++`
+* `++_blockUser(user)++`
+* `++_unblockUser(user)++`
+* `++_update(from, to, value)++`
+* `++_approve(owner, spender, value, emitEvent)++`
+
+[.contract-subindex-inherited]
+.ERC20
+* `++name()++`
+* `++symbol()++`
+* `++decimals()++`
+* `++totalSupply()++`
+* `++balanceOf(account)++`
+* `++transfer(to, value)++`
+* `++allowance(owner, spender)++`
+* `++approve(spender, value)++`
+* `++transferFrom(from, to, value)++`
+* `++_transfer(from, to, value)++`
+* `++_mint(account, value)++`
+* `++_burn(account, value)++`
+* `++_approve(owner, spender, value)++`
+* `++_spendAllowance(owner, spender, value)++`
+
+[.contract-subindex-inherited]
+.IERC20Errors
+
+[.contract-subindex-inherited]
+.IERC20Metadata
+
+[.contract-subindex-inherited]
+.IERC20
+
+--
+
+[.contract-index]
+.Events
+--
+* `++UserBlocked(user)++`
+* `++UserUnblocked(user)++`
+
+[.contract-subindex-inherited]
+.ERC20
+
+[.contract-subindex-inherited]
+.IERC20Errors
+
+[.contract-subindex-inherited]
+.IERC20Metadata
+
+[.contract-subindex-inherited]
+.IERC20
+* `++Transfer(from, to, value)++`
+* `++Approval(owner, spender, value)++`
+
+--
+
+[.contract-index]
+.Errors
+--
+* `++ERC20Blocked(user)++`
+
+[.contract-subindex-inherited]
+.ERC20
+
+[.contract-subindex-inherited]
+.IERC20Errors
+* `++ERC20InsufficientBalance(sender, balance, needed)++`
+* `++ERC20InvalidSender(sender)++`
+* `++ERC20InvalidReceiver(receiver)++`
+* `++ERC20InsufficientAllowance(spender, allowance, needed)++`
+* `++ERC20InvalidApprover(approver)++`
+* `++ERC20InvalidSpender(spender)++`
+
+[.contract-subindex-inherited]
+.IERC20Metadata
+
+[.contract-subindex-inherited]
+.IERC20
+
+--
+
+[.contract-item]
+[[ERC20Blocklist-blocked-address-]]
+==== `[.contract-item-name]#++blocked++#++(address account) → bool++` [.item-kind]#public#
+
+Returns the blocked status of an account.
+
+[.contract-item]
+[[ERC20Blocklist-_blockUser-address-]]
+==== `[.contract-item-name]#++_blockUser++#++(address user) → bool++` [.item-kind]#internal#
+
+Blocks a user from receiving and transferring tokens, including minting and burning.
+
+[.contract-item]
+[[ERC20Blocklist-_unblockUser-address-]]
+==== `[.contract-item-name]#++_unblockUser++#++(address user) → bool++` [.item-kind]#internal#
+
+Unblocks a user from receiving and transferring tokens, including minting and burning.
+
+[.contract-item]
+[[ERC20Blocklist-_update-address-address-uint256-]]
+==== `[.contract-item-name]#++_update++#++(address from, address to, uint256 value)++` [.item-kind]#internal#
+
+See {ERC20-_update}.
+
+[.contract-item]
+[[ERC20Blocklist-_approve-address-address-uint256-bool-]]
+==== `[.contract-item-name]#++_approve++#++(address owner, address spender, uint256 value, bool emitEvent)++` [.item-kind]#internal#
+
+See {ERC20-_approve}.
+
+[.contract-item]
+[[ERC20Blocklist-UserBlocked-address-]]
+==== `[.contract-item-name]#++UserBlocked++#++(address indexed user)++` [.item-kind]#event#
+
+Emitted when a user is blocked.
+
+[.contract-item]
+[[ERC20Blocklist-UserUnblocked-address-]]
+==== `[.contract-item-name]#++UserUnblocked++#++(address indexed user)++` [.item-kind]#event#
+
+Emitted when a user is unblocked.
+
+[.contract-item]
+[[ERC20Blocklist-ERC20Blocked-address-]]
+==== `[.contract-item-name]#++ERC20Blocked++#++(address user)++` [.item-kind]#error#
+
+The operation failed because the user is blocked.
+
+:ERC20ExceededSupply: pass:normal[xref:#ERC20Collateral-ERC20ExceededSupply-uint256-uint256-[`++ERC20ExceededSupply++`]]
+:ERC20ExpiredCollateral: pass:normal[xref:#ERC20Collateral-ERC20ExpiredCollateral-uint48-uint48-[`++ERC20ExpiredCollateral++`]]
+:constructor: pass:normal[xref:#ERC20Collateral-constructor-uint48-[`++constructor++`]]
+:liveness: pass:normal[xref:#ERC20Collateral-liveness--[`++liveness++`]]
+:clock: pass:normal[xref:#ERC20Collateral-clock--[`++clock++`]]
+:CLOCK_MODE: pass:normal[xref:#ERC20Collateral-CLOCK_MODE--[`++CLOCK_MODE++`]]
+:collateral: pass:normal[xref:#ERC20Collateral-collateral--[`++collateral++`]]
+:_update: pass:normal[xref:#ERC20Collateral-_update-address-address-uint256-[`++_update++`]]
+
+[.contract]
+[[ERC20Collateral]]
+=== `++ERC20Collateral++` link:https://github.com/OpenZeppelin/openzeppelin-community-contracts/blob/master/contracts/token/ERC20/extensions/ERC20Collateral.sol[{github-icon},role=heading-link]
+
+[.hljs-theme-light.nopadding]
+```solidity
+import "@openzeppelin/community-contracts/token/ERC20/extensions/ERC20Collateral.sol";
+```
+
+Extension of {ERC20} that limits the supply of tokens based
+on a collateral amount and time-based expiration.
+
+The {collateral} function must be implemented to return the collateral
+data. This function can call external oracles or use any local storage.
+
+[.contract-index]
+.Functions
+--
+* `++constructor(liveness_)++`
+* `++liveness()++`
+* `++clock()++`
+* `++CLOCK_MODE()++`
+* `++collateral()++`
+* `++_update(from, to, value)++`
+
+[.contract-subindex-inherited]
+.IERC6372
+
+[.contract-subindex-inherited]
+.ERC20
+* `++name()++`
+* `++symbol()++`
+* `++decimals()++`
+* `++totalSupply()++`
+* `++balanceOf(account)++`
+* `++transfer(to, value)++`
+* `++allowance(owner, spender)++`
+* `++approve(spender, value)++`
+* `++transferFrom(from, to, value)++`
+* `++_transfer(from, to, value)++`
+* `++_mint(account, value)++`
+* `++_burn(account, value)++`
+* `++_approve(owner, spender, value)++`
+* `++_approve(owner, spender, value, emitEvent)++`
+* `++_spendAllowance(owner, spender, value)++`
+
+[.contract-subindex-inherited]
+.IERC20Errors
+
+[.contract-subindex-inherited]
+.IERC20Metadata
+
+[.contract-subindex-inherited]
+.IERC20
+
+--
+
+[.contract-index]
+.Events
+--
+
+[.contract-subindex-inherited]
+.IERC6372
+
+[.contract-subindex-inherited]
+.ERC20
+
+[.contract-subindex-inherited]
+.IERC20Errors
+
+[.contract-subindex-inherited]
+.IERC20Metadata
+
+[.contract-subindex-inherited]
+.IERC20
+* `++Transfer(from, to, value)++`
+* `++Approval(owner, spender, value)++`
+
+--
+
+[.contract-index]
+.Errors
+--
+* `++ERC20ExceededSupply(increasedSupply, cap)++`
+* `++ERC20ExpiredCollateral(timestamp, expiration)++`
+
+[.contract-subindex-inherited]
+.IERC6372
+
+[.contract-subindex-inherited]
+.ERC20
+
+[.contract-subindex-inherited]
+.IERC20Errors
+* `++ERC20InsufficientBalance(sender, balance, needed)++`
+* `++ERC20InvalidSender(sender)++`
+* `++ERC20InvalidReceiver(receiver)++`
+* `++ERC20InsufficientAllowance(spender, allowance, needed)++`
+* `++ERC20InvalidApprover(approver)++`
+* `++ERC20InvalidSpender(spender)++`
+
+[.contract-subindex-inherited]
+.IERC20Metadata
+
+[.contract-subindex-inherited]
+.IERC20
+
+--
+
+[.contract-item]
+[[ERC20Collateral-constructor-uint48-]]
+==== `[.contract-item-name]#++constructor++#++(uint48 liveness_)++` [.item-kind]#internal#
+
+Sets the value of the `_liveness`. This value is immutable, it can only be
+set once during construction.
+
+[.contract-item]
+[[ERC20Collateral-liveness--]]
+==== `[.contract-item-name]#++liveness++#++() → uint48++` [.item-kind]#public#
+
+Returns the minimum liveness duration of collateral.
+
+[.contract-item]
+[[ERC20Collateral-clock--]]
+==== `[.contract-item-name]#++clock++#++() → uint48++` [.item-kind]#public#
+
+Clock used for flagging checkpoints. Can be overridden to implement timestamp based checkpoints (and voting).
+
+[.contract-item]
+[[ERC20Collateral-CLOCK_MODE--]]
+==== `[.contract-item-name]#++CLOCK_MODE++#++() → string++` [.item-kind]#public#
+
+Description of the clock
+
+[.contract-item]
+[[ERC20Collateral-collateral--]]
+==== `[.contract-item-name]#++collateral++#++() → uint256 amount, uint48 timestamp++` [.item-kind]#public#
+
+Returns the collateral data of the token.
+
+[.contract-item]
+[[ERC20Collateral-_update-address-address-uint256-]]
+==== `[.contract-item-name]#++_update++#++(address from, address to, uint256 value)++` [.item-kind]#internal#
+
+See {ERC20-_update}.
+
+[.contract-item]
+[[ERC20Collateral-ERC20ExceededSupply-uint256-uint256-]]
+==== `[.contract-item-name]#++ERC20ExceededSupply++#++(uint256 increasedSupply, uint256 cap)++` [.item-kind]#error#
+
+Total supply cap has been exceeded.
+
+[.contract-item]
+[[ERC20Collateral-ERC20ExpiredCollateral-uint48-uint48-]]
+==== `[.contract-item-name]#++ERC20ExpiredCollateral++#++(uint48 timestamp, uint48 expiration)++` [.item-kind]#error#
+
+Collateral amount has expired.
+
+:TokensFrozen: pass:normal[xref:#ERC20Custodian-TokensFrozen-address-uint256-[`++TokensFrozen++`]]
+:TokensUnfrozen: pass:normal[xref:#ERC20Custodian-TokensUnfrozen-address-uint256-[`++TokensUnfrozen++`]]
+:ERC20InsufficientUnfrozenBalance: pass:normal[xref:#ERC20Custodian-ERC20InsufficientUnfrozenBalance-address-[`++ERC20InsufficientUnfrozenBalance++`]]
+:ERC20InsufficientFrozenBalance: pass:normal[xref:#ERC20Custodian-ERC20InsufficientFrozenBalance-address-[`++ERC20InsufficientFrozenBalance++`]]
+:ERC20NotCustodian: pass:normal[xref:#ERC20Custodian-ERC20NotCustodian--[`++ERC20NotCustodian++`]]
+:onlyCustodian: pass:normal[xref:#ERC20Custodian-onlyCustodian--[`++onlyCustodian++`]]
+:frozen: pass:normal[xref:#ERC20Custodian-frozen-address-[`++frozen++`]]
+:freeze: pass:normal[xref:#ERC20Custodian-freeze-address-uint256-[`++freeze++`]]
+:availableBalance: pass:normal[xref:#ERC20Custodian-availableBalance-address-[`++availableBalance++`]]
+:_isCustodian: pass:normal[xref:#ERC20Custodian-_isCustodian-address-[`++_isCustodian++`]]
+:_update: pass:normal[xref:#ERC20Custodian-_update-address-address-uint256-[`++_update++`]]
+
+[.contract]
+[[ERC20Custodian]]
+=== `++ERC20Custodian++` link:https://github.com/OpenZeppelin/openzeppelin-community-contracts/blob/master/contracts/token/ERC20/extensions/ERC20Custodian.sol[{github-icon},role=heading-link]
+
+[.hljs-theme-light.nopadding]
+```solidity
+import "@openzeppelin/community-contracts/token/ERC20/extensions/ERC20Custodian.sol";
+```
+
+Extension of {ERC20} that allows to implement a custodian
+mechanism that can be managed by an authorized account with the
+{freeze} function.
+
+This mechanism allows a custodian (e.g. a DAO or a
+well-configured multisig) to freeze and unfreeze the balance
+of a user.
+
+The frozen balance is not available for transfers or approvals
+to other entities to operate on its behalf if. The frozen balance
+can be reduced by calling {freeze} again with a lower amount.
+
+IMPORTANT: Deprecated. Use {ERC20Freezable} instead.
+
+[.contract-index]
+.Modifiers
+--
+* `++onlyCustodian()++`
+--
+
+[.contract-index]
+.Functions
+--
+* `++frozen(user)++`
+* `++freeze(user, amount)++`
+* `++availableBalance(account)++`
+* `++_isCustodian(user)++`
+* `++_update(from, to, value)++`
+
+[.contract-subindex-inherited]
+.ERC20
+* `++name()++`
+* `++symbol()++`
+* `++decimals()++`
+* `++totalSupply()++`
+* `++balanceOf(account)++`
+* `++transfer(to, value)++`
+* `++allowance(owner, spender)++`
+* `++approve(spender, value)++`
+* `++transferFrom(from, to, value)++`
+* `++_transfer(from, to, value)++`
+* `++_mint(account, value)++`
+* `++_burn(account, value)++`
+* `++_approve(owner, spender, value)++`
+* `++_approve(owner, spender, value, emitEvent)++`
+* `++_spendAllowance(owner, spender, value)++`
+
+[.contract-subindex-inherited]
+.IERC20Errors
+
+[.contract-subindex-inherited]
+.IERC20Metadata
+
+[.contract-subindex-inherited]
+.IERC20
+
+--
+
+[.contract-index]
+.Events
+--
+* `++TokensFrozen(user, amount)++`
+* `++TokensUnfrozen(user, amount)++`
+
+[.contract-subindex-inherited]
+.ERC20
+
+[.contract-subindex-inherited]
+.IERC20Errors
+
+[.contract-subindex-inherited]
+.IERC20Metadata
+
+[.contract-subindex-inherited]
+.IERC20
+* `++Transfer(from, to, value)++`
+* `++Approval(owner, spender, value)++`
+
+--
+
+[.contract-index]
+.Errors
+--
+* `++ERC20InsufficientUnfrozenBalance(user)++`
+* `++ERC20InsufficientFrozenBalance(user)++`
+* `++ERC20NotCustodian()++`
+
+[.contract-subindex-inherited]
+.ERC20
+
+[.contract-subindex-inherited]
+.IERC20Errors
+* `++ERC20InsufficientBalance(sender, balance, needed)++`
+* `++ERC20InvalidSender(sender)++`
+* `++ERC20InvalidReceiver(receiver)++`
+* `++ERC20InsufficientAllowance(spender, allowance, needed)++`
+* `++ERC20InvalidApprover(approver)++`
+* `++ERC20InvalidSpender(spender)++`
+
+[.contract-subindex-inherited]
+.IERC20Metadata
+
+[.contract-subindex-inherited]
+.IERC20
+
+--
+
+[.contract-item]
+[[ERC20Custodian-onlyCustodian--]]
+==== `[.contract-item-name]#++onlyCustodian++#++()++` [.item-kind]#modifier#
+
+Modifier to restrict access to custodian accounts only.
+
+[.contract-item]
+[[ERC20Custodian-frozen-address-]]
+==== `[.contract-item-name]#++frozen++#++(address user) → uint256++` [.item-kind]#public#
+
+Returns the amount of tokens frozen for a user.
+
+[.contract-item]
+[[ERC20Custodian-freeze-address-uint256-]]
+==== `[.contract-item-name]#++freeze++#++(address user, uint256 amount)++` [.item-kind]#external#
+
+Adjusts the amount of tokens frozen for a user.
+
+[.contract-item]
+[[ERC20Custodian-availableBalance-address-]]
+==== `[.contract-item-name]#++availableBalance++#++(address account) → uint256 available++` [.item-kind]#public#
+
+Returns the available (unfrozen) balance of an account.
+
+[.contract-item]
+[[ERC20Custodian-_isCustodian-address-]]
+==== `[.contract-item-name]#++_isCustodian++#++(address user) → bool++` [.item-kind]#internal#
+
+Checks if the user is a custodian.
+
+[.contract-item]
+[[ERC20Custodian-_update-address-address-uint256-]]
+==== `[.contract-item-name]#++_update++#++(address from, address to, uint256 value)++` [.item-kind]#internal#
+
+Transfers a `value` amount of tokens from `from` to `to`, or alternatively mints (or burns) if `from`
+(or `to`) is the zero address. All customizations to transfers, mints, and burns should be done by overriding
+this function.
+
+Emits a {Transfer} event.
+
+[.contract-item]
+[[ERC20Custodian-TokensFrozen-address-uint256-]]
+==== `[.contract-item-name]#++TokensFrozen++#++(address indexed user, uint256 amount)++` [.item-kind]#event#
+
+Emitted when tokens are frozen for a user.
+
+[.contract-item]
+[[ERC20Custodian-TokensUnfrozen-address-uint256-]]
+==== `[.contract-item-name]#++TokensUnfrozen++#++(address indexed user, uint256 amount)++` [.item-kind]#event#
+
+Emitted when tokens are unfrozen for a user.
+
+[.contract-item]
+[[ERC20Custodian-ERC20InsufficientUnfrozenBalance-address-]]
+==== `[.contract-item-name]#++ERC20InsufficientUnfrozenBalance++#++(address user)++` [.item-kind]#error#
+
+The operation failed because the user has insufficient unfrozen balance.
+
+[.contract-item]
+[[ERC20Custodian-ERC20InsufficientFrozenBalance-address-]]
+==== `[.contract-item-name]#++ERC20InsufficientFrozenBalance++#++(address user)++` [.item-kind]#error#
+
+The operation failed because the user has insufficient frozen balance.
+
+[.contract-item]
+[[ERC20Custodian-ERC20NotCustodian--]]
+==== `[.contract-item-name]#++ERC20NotCustodian++#++()++` [.item-kind]#error#
+
+Error thrown when a non-custodian account attempts to perform a custodian-only operation.
+
+:previewDeposit: pass:normal[xref:#ERC4626Fees-previewDeposit-uint256-[`++previewDeposit++`]]
+:previewMint: pass:normal[xref:#ERC4626Fees-previewMint-uint256-[`++previewMint++`]]
+:previewWithdraw: pass:normal[xref:#ERC4626Fees-previewWithdraw-uint256-[`++previewWithdraw++`]]
+:previewRedeem: pass:normal[xref:#ERC4626Fees-previewRedeem-uint256-[`++previewRedeem++`]]
+:_deposit: pass:normal[xref:#ERC4626Fees-_deposit-address-address-uint256-uint256-[`++_deposit++`]]
+:_withdraw: pass:normal[xref:#ERC4626Fees-_withdraw-address-address-address-uint256-uint256-[`++_withdraw++`]]
+:_entryFeeBasisPoints: pass:normal[xref:#ERC4626Fees-_entryFeeBasisPoints--[`++_entryFeeBasisPoints++`]]
+:_exitFeeBasisPoints: pass:normal[xref:#ERC4626Fees-_exitFeeBasisPoints--[`++_exitFeeBasisPoints++`]]
+:_entryFeeRecipient: pass:normal[xref:#ERC4626Fees-_entryFeeRecipient--[`++_entryFeeRecipient++`]]
+:_exitFeeRecipient: pass:normal[xref:#ERC4626Fees-_exitFeeRecipient--[`++_exitFeeRecipient++`]]
+
+[.contract]
+[[ERC4626Fees]]
+=== `++ERC4626Fees++` link:https://github.com/OpenZeppelin/openzeppelin-community-contracts/blob/master/contracts/token/ERC20/extensions/ERC4626Fees.sol[{github-icon},role=heading-link]
+
+[.hljs-theme-light.nopadding]
+```solidity
+import "@openzeppelin/community-contracts/token/ERC20/extensions/ERC4626Fees.sol";
+```
+
+ERC-4626 vault with entry/exit fees expressed in https://en.wikipedia.org/wiki/Basis_point[basis point (bp)].
+
+[.contract-index]
+.Functions
+--
+* `++previewDeposit(assets)++`
+* `++previewMint(shares)++`
+* `++previewWithdraw(assets)++`
+* `++previewRedeem(shares)++`
+* `++_deposit(caller, receiver, assets, shares)++`
+* `++_withdraw(caller, receiver, owner, assets, shares)++`
+* `++_entryFeeBasisPoints()++`
+* `++_exitFeeBasisPoints()++`
+* `++_entryFeeRecipient()++`
+* `++_exitFeeRecipient()++`
+
+[.contract-subindex-inherited]
+.ERC4626
+* `++decimals()++`
+* `++asset()++`
+* `++totalAssets()++`
+* `++convertToShares(assets)++`
+* `++convertToAssets(shares)++`
+* `++maxDeposit()++`
+* `++maxMint()++`
+* `++maxWithdraw(owner)++`
+* `++maxRedeem(owner)++`
+* `++deposit(assets, receiver)++`
+* `++mint(shares, receiver)++`
+* `++withdraw(assets, receiver, owner)++`
+* `++redeem(shares, receiver, owner)++`
+* `++_convertToShares(assets, rounding)++`
+* `++_convertToAssets(shares, rounding)++`
+* `++_decimalsOffset()++`
+
+[.contract-subindex-inherited]
+.IERC4626
+
+[.contract-subindex-inherited]
+.ERC20
+* `++name()++`
+* `++symbol()++`
+* `++totalSupply()++`
+* `++balanceOf(account)++`
+* `++transfer(to, value)++`
+* `++allowance(owner, spender)++`
+* `++approve(spender, value)++`
+* `++transferFrom(from, to, value)++`
+* `++_transfer(from, to, value)++`
+* `++_update(from, to, value)++`
+* `++_mint(account, value)++`
+* `++_burn(account, value)++`
+* `++_approve(owner, spender, value)++`
+* `++_approve(owner, spender, value, emitEvent)++`
+* `++_spendAllowance(owner, spender, value)++`
+
+[.contract-subindex-inherited]
+.IERC20Errors
+
+[.contract-subindex-inherited]
+.IERC20Metadata
+
+[.contract-subindex-inherited]
+.IERC20
+
+--
+
+[.contract-index]
+.Events
+--
+
+[.contract-subindex-inherited]
+.ERC4626
+
+[.contract-subindex-inherited]
+.IERC4626
+* `++Deposit(sender, owner, assets, shares)++`
+* `++Withdraw(sender, receiver, owner, assets, shares)++`
+
+[.contract-subindex-inherited]
+.ERC20
+
+[.contract-subindex-inherited]
+.IERC20Errors
+
+[.contract-subindex-inherited]
+.IERC20Metadata
+
+[.contract-subindex-inherited]
+.IERC20
+* `++Transfer(from, to, value)++`
+* `++Approval(owner, spender, value)++`
+
+--
+
+[.contract-index]
+.Errors
+--
+
+[.contract-subindex-inherited]
+.ERC4626
+* `++ERC4626ExceededMaxDeposit(receiver, assets, max)++`
+* `++ERC4626ExceededMaxMint(receiver, shares, max)++`
+* `++ERC4626ExceededMaxWithdraw(owner, assets, max)++`
+* `++ERC4626ExceededMaxRedeem(owner, shares, max)++`
+
+[.contract-subindex-inherited]
+.IERC4626
+
+[.contract-subindex-inherited]
+.ERC20
+
+[.contract-subindex-inherited]
+.IERC20Errors
+* `++ERC20InsufficientBalance(sender, balance, needed)++`
+* `++ERC20InvalidSender(sender)++`
+* `++ERC20InvalidReceiver(receiver)++`
+* `++ERC20InsufficientAllowance(spender, allowance, needed)++`
+* `++ERC20InvalidApprover(approver)++`
+* `++ERC20InvalidSpender(spender)++`
+
+[.contract-subindex-inherited]
+.IERC20Metadata
+
+[.contract-subindex-inherited]
+.IERC20
+
+--
+
+[.contract-item]
+[[ERC4626Fees-previewDeposit-uint256-]]
+==== `[.contract-item-name]#++previewDeposit++#++(uint256 assets) → uint256++` [.item-kind]#public#
+
+Preview taking an entry fee on deposit. See {IERC4626-previewDeposit}.
+
+[.contract-item]
+[[ERC4626Fees-previewMint-uint256-]]
+==== `[.contract-item-name]#++previewMint++#++(uint256 shares) → uint256++` [.item-kind]#public#
+
+Preview adding an entry fee on mint. See {IERC4626-previewMint}.
+
+[.contract-item]
+[[ERC4626Fees-previewWithdraw-uint256-]]
+==== `[.contract-item-name]#++previewWithdraw++#++(uint256 assets) → uint256++` [.item-kind]#public#
+
+Preview adding an exit fee on withdraw. See {IERC4626-previewWithdraw}.
+
+[.contract-item]
+[[ERC4626Fees-previewRedeem-uint256-]]
+==== `[.contract-item-name]#++previewRedeem++#++(uint256 shares) → uint256++` [.item-kind]#public#
+
+Preview taking an exit fee on redeem. See {IERC4626-previewRedeem}.
+
+[.contract-item]
+[[ERC4626Fees-_deposit-address-address-uint256-uint256-]]
+==== `[.contract-item-name]#++_deposit++#++(address caller, address receiver, uint256 assets, uint256 shares)++` [.item-kind]#internal#
+
+Send entry fee to {_entryFeeRecipient}. See {IERC4626-_deposit}.
+
+[.contract-item]
+[[ERC4626Fees-_withdraw-address-address-address-uint256-uint256-]]
+==== `[.contract-item-name]#++_withdraw++#++(address caller, address receiver, address owner, uint256 assets, uint256 shares)++` [.item-kind]#internal#
+
+Send exit fee to {_exitFeeRecipient}. See {IERC4626-_deposit}.
+
+[.contract-item]
+[[ERC4626Fees-_entryFeeBasisPoints--]]
+==== `[.contract-item-name]#++_entryFeeBasisPoints++#++() → uint256++` [.item-kind]#internal#
+
+[.contract-item]
+[[ERC4626Fees-_exitFeeBasisPoints--]]
+==== `[.contract-item-name]#++_exitFeeBasisPoints++#++() → uint256++` [.item-kind]#internal#
+
+[.contract-item]
+[[ERC4626Fees-_entryFeeRecipient--]]
+==== `[.contract-item-name]#++_entryFeeRecipient++#++() → address++` [.item-kind]#internal#
+
+[.contract-item]
+[[ERC4626Fees-_exitFeeRecipient--]]
+==== `[.contract-item-name]#++_exitFeeRecipient++#++() → address++` [.item-kind]#internal#
+
